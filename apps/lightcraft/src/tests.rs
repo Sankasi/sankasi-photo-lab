@@ -43,6 +43,8 @@ fn desktop_clear_color_stays_opaque_with_a_modal_open() {
         NightlyExit::none(),
         #[cfg(target_os = "macos")]
         None,
+        #[cfg(not(target_os = "macos"))]
+        None,
     );
     app.0.run("app.settings", serde_json::json!({})).unwrap();
     assert!(app.0.ui.dialog.is_some());
@@ -430,6 +432,8 @@ fn the_aspect_list_changed_just_before_quitting_is_saved() {
         None,
         NightlyExit::none(),
         #[cfg(target_os = "macos")]
+        None,
+        #[cfg(not(target_os = "macos"))]
         None,
     );
     app.save_settings_at_exit();
@@ -1602,6 +1606,8 @@ fn on_exit_ends_the_process_on_macos() {
             NightlyExit::none(),
             #[cfg(target_os = "macos")]
             None,
+            #[cfg(not(target_os = "macos"))]
+            None,
         );
         println!("calling on_exit");
         eframe::App::on_exit(&mut app, None);
@@ -1635,6 +1641,8 @@ fn on_exit_removes_the_lock_owner_note() {
             None,
             NightlyExit::none(),
             #[cfg(target_os = "macos")]
+            None,
+            #[cfg(not(target_os = "macos"))]
             None,
         );
         eframe::App::on_exit(&mut app, None);
@@ -1680,6 +1688,8 @@ fn on_exit_remembers_a_default_library_it_first_puts_on_disk() {
             None,
             NightlyExit::none(),
             #[cfg(target_os = "macos")]
+            None,
+            #[cfg(not(target_os = "macos"))]
             None,
         );
         std::fs::remove_dir(&staged).unwrap();
