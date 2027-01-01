@@ -94,19 +94,14 @@ pub fn startup_dialog(seen: Option<&str>, current: &str) -> Option<StartupDialog
     }
 }
 
-/// The dialog the first frame opens for `seen` (the stored last-seen version): [`Dialog::Welcome`]
-/// on the first run ever, [`Dialog::WhatsNew`] after an update, none once the running version was
-/// seen. A headless host (snapshots, scripted runs, tests: their UI state is session-local, with
-/// no stored version behind it) never gains a modal.
-pub fn open_at_startup(seen: Option<&str>, headless: bool) -> Option<Dialog> {
-    if headless {
-        return None;
-    }
-    match startup_dialog(seen, env!("CARGO_PKG_VERSION")) {
-        Some(StartupDialog::FirstRun) => Some(Dialog::Welcome { page: 0 }),
-        Some(StartupDialog::WhatsNew) => Some(Dialog::WhatsNew),
-        None => None,
-    }
+/// The dialog the first frame opens for `seen` (the stored last-seen version). Photo Lab opens
+/// straight on the library (or the demo photos) with no welcome or what's-new pages: the window
+/// shows content at once, and nothing is fetched or flashed before it. `startup_dialog` still
+/// decides what a stored version means, for callers that ask; the first frame opens no modal.
+/// A headless host (snapshots, scripted runs, tests: their UI state is session-local, with
+/// no stored version behind it) never gains a modal either.
+pub fn open_at_startup(_seen: Option<&str>, _headless: bool) -> Option<Dialog> {
+    None
 }
 
 #[cfg(test)]
@@ -190,11 +185,11 @@ mod tests {
     }
 
     #[test]
-    fn first_frame_opens_the_tour_or_whats_new_but_never_headless() {
-        assert!(matches!(super::open_at_startup(None, false), Some(crate::state::Dialog::Welcome { page: 0 })));
-        assert!(matches!(super::open_at_startup(Some("0.0.1"), false), Some(crate::state::Dialog::WhatsNew)));
+    fn first_frame_opens_no_startup_dialog() {
+        // No welcome or what's-new modal at first frame: the window shows the library at once.
+        assert_eq!(super::open_at_startup(None, false), None);
+        assert_eq!(super::open_at_startup(Some("0.0.1"), false), None);
         assert_eq!(super::open_at_startup(Some(env!("CARGO_PKG_VERSION")), false), None);
-        // session-local state: nothing stored behind it, so no modal
         assert_eq!(super::open_at_startup(None, true), None);
     }
 

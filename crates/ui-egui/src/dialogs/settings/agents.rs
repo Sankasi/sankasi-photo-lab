@@ -21,7 +21,7 @@ pub(super) fn agents_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens)
         hint(
             ui,
             t,
-            "AI apps reach the open Photo Lab window once ArtCraft Launcher › Settings › AI agents is available on this computer. Until then they work with Photo Lab without a window.",
+            "AI apps reach the open Photo Lab window once the launcher's AI agents setting is on. Until then they work with Photo Lab without a window.",
         );
         return;
     }

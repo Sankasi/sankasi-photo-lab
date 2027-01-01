@@ -1,12 +1,10 @@
 //! Community and project links (Help menu, About dialog, top-bar Discord button).
 
-/// The app's id in ArtCraft URLs.
+/// The app's id in Sankasi URLs.
 pub const APP: &str = "photo-lab";
-/// The ArtCraft community Discord.
-pub const DISCORD: &str = "https://github.com/Sankasi/sankasi-photo-lab";
-/// The ArtCraft website.
+/// The Sankasi website.
 pub const WEBSITE: &str = "https://github.com/Sankasi";
-/// This app's page on the ArtCraft website.
+/// This app's page on the Sankasi website.
 pub const APP_PAGE: &str = "https://github.com/Sankasi/sankasi-photo-lab";
 /// This app's source repository.
 pub const GITHUB: &str = "https://github.com/Sankasi/sankasi-photo-lab";
@@ -18,7 +16,7 @@ pub const HELP: &str = "https://github.com/Sankasi/sankasi-photo-lab/tree/main/d
 pub const LINKS: &[(&str, &str, &str)] = &[
     ("app.help", "Photo Lab Help", HELP),
     ("app.github", "Photo Lab on GitHub", GITHUB),
-    ("app.website", "Photo Lab on GitHub", APP_PAGE),
+    ("app.website", "Photo Lab page", APP_PAGE),
     ("app.artcraft", "Sankasi website", WEBSITE),
     ("app.feedback", "Send Feedback…", FEEDBACK),
 ];
