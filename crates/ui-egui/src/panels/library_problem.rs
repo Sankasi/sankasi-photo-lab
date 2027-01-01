@@ -775,7 +775,7 @@ fn unavailable(path: &str) -> Option<Unavailable> {
 pub fn missing_library_reason(dir: &Path) -> Option<String> {
     match lightcraft_engine::library::library_state(dir) {
         Ok(true) => None,
-        Ok(false) if dir.exists() => Some(crate::i18n::tr("There is no Photo Lab library in this folder any more.").to_string()),
+        Ok(false) if dir.exists() => Some(crate::i18n::tr("There is no Photo Lab library in this folder any more").to_string()),
         Ok(false) => {
             Some(crate::i18n::tr("The library isn't there: it was moved or renamed, or its drive or network share isn't connected.").to_string())
         }

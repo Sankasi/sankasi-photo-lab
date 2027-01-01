@@ -76,12 +76,11 @@ fn the_web_tour_omits_the_desktop_only_mcp_page() {
     assert!(opening.contains("--control 7980") && opening.contains("lightcraft-cli"), "{opening}");
 }
 
-/// The first frame decides the launch dialog, but records nothing until the dialog is presented:
-/// a window host with no stored version gets the tour; a headless host (the harness, snapshots,
-/// scripted runs) gets nothing; a version already seen gets nothing; a version that changed gets
-/// What's New.
+/// No startup dialog is chosen at launch: a window host, a headless host (the harness, snapshots,
+/// scripted runs), a version already seen, or a version that changed all get nothing, and
+/// nothing is recorded.
 #[test]
-fn the_first_frame_opens_the_tour_for_a_window_host_only() {
+fn the_first_frame_opens_no_startup_dialog() {
     let ctx = egui::Context::default();
     let logic = |app: &mut LightcraftApp| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.logic(ui.ctx()));
@@ -89,26 +88,23 @@ fn the_first_frame_opens_the_tour_for_a_window_host_only() {
     };
     let fresh = || LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
 
-    let mut window = fresh();
-    logic(&mut window);
-    assert!(matches!(window.ui.dialog, Some(Dialog::Welcome { page: 0 })), "{:?}", window.ui.dialog);
-    assert_eq!(window.ui.seen_version, None, "chosen, not yet presented");
-
+    // No welcome modal at startup: no dialog is chosen for a window host, a headless host,
+    // a version already seen, or a version that changed.
+    for (mut app, seen) in [
+        (fresh(), None),
+        (fresh(), Some("0.0.1".to_string())),
+        (fresh(), Some(env!("CARGO_PKG_VERSION").to_string())),
+    ] {
+        app.ui.seen_version = seen;
+        logic(&mut app);
+        assert!(app.ui.dialog.is_none(), "{:?}", app.ui.dialog);
+        assert_eq!(app.ui.seen_version, seen, "nothing is recorded at startup");
+    }
     let mut headless = fresh();
     headless.headless_host = true;
     logic(&mut headless);
     assert!(headless.ui.dialog.is_none(), "{:?}", headless.ui.dialog);
     assert_eq!(headless.ui.seen_version, None);
-
-    let mut seen = fresh();
-    seen.ui.seen_version = Some(env!("CARGO_PKG_VERSION").to_string());
-    logic(&mut seen);
-    assert!(seen.ui.dialog.is_none(), "{:?}", seen.ui.dialog);
-
-    let mut updated = fresh();
-    updated.ui.seen_version = Some("0.0.1".to_string());
-    logic(&mut updated);
-    assert!(matches!(updated.ui.dialog, Some(Dialog::WhatsNew)), "{:?}", updated.ui.dialog);
 
     // The first logic tick requests the process-wide GPU warm-up. A nextest process can otherwise
     // exit while the driver is still initializing, racing driver teardown (issue #620).
@@ -122,16 +118,12 @@ fn the_first_frame_opens_the_tour_for_a_window_host_only() {
         assert!(lightcraft_engine::gpu::wait_idle(std::time::Duration::from_secs(30)), "GPU work did not finish");
     }
 }
-
-/// The version is recorded when the dialog is presented, not when the logic tick picks it: a
-/// hidden host that runs `logic` and quits before a visible frame must not burn the tour.
 #[test]
-fn the_startup_dialog_is_recorded_when_presented_not_when_chosen() {
+fn no_startup_dialog_is_chosen_or_recorded() {
     let ctx = egui::Context::default();
     let frame = |app: &mut LightcraftApp| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             app.logic(ui.ctx());
-            // the presentation pass (`ui` waits for the fonts, so frame one only runs `logic`)
             app.ui(ui);
         });
         out.textures_delta.clear();
@@ -140,34 +132,18 @@ fn the_startup_dialog_is_recorded_when_presented_not_when_chosen() {
     held.install_framework(&ctx);
 
     frame(&mut held);
-    assert!(matches!(held.ui.dialog, Some(Dialog::Welcome { page: 0 })), "{:?}", held.ui.dialog);
-    assert_eq!(held.ui.seen_version, None, "not presented yet, not recorded");
+    assert!(held.ui.dialog.is_none(), "{:?}", held.ui.dialog);
+    assert_eq!(held.ui.seen_version, None, "no startup dialog, nothing recorded");
 
-    frame(&mut held);
-    assert!(matches!(held.ui.dialog, Some(Dialog::Welcome { page: 0 })), "{:?}", held.ui.dialog);
-    assert_eq!(held.ui.seen_version.as_deref(), Some(env!("CARGO_PKG_VERSION")));
-
-    // shown once: closing it does not bring it back
-    held.ui.dialog = None;
     frame(&mut held);
     assert!(held.ui.dialog.is_none(), "{:?}", held.ui.dialog);
+    assert_eq!(held.ui.seen_version, None);
 }
-
-/// Another dialog open on the first frame keeps its place: the tour is not chosen that frame and
-/// nothing is recorded. Once that dialog closes, the tour opens and is recorded then — shown, not
-/// merely due.
 #[test]
-fn the_tour_waits_for_a_dialog_that_is_already_open() {
+fn an_open_dialog_keeps_its_place_at_startup() {
     let ctx = egui::Context::default();
     let logic = |app: &mut LightcraftApp| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.logic(ui.ctx()));
-        out.textures_delta.clear();
-    };
-    let present = |app: &mut LightcraftApp| {
-        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            app.logic(ui.ctx());
-            app.ui(ui);
-        });
         out.textures_delta.clear();
     };
     let mut held = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
@@ -180,33 +156,14 @@ fn the_tour_waits_for_a_dialog_that_is_already_open() {
 
     held.ui.dialog = None;
     logic(&mut held);
-    assert!(matches!(held.ui.dialog, Some(Dialog::Welcome { page: 0 })), "{:?}", held.ui.dialog);
-    assert_eq!(held.ui.seen_version, None, "chosen behind the other dialog's turn, not yet presented");
-    present(&mut held);
-    assert_eq!(held.ui.seen_version.as_deref(), Some(env!("CARGO_PKG_VERSION")));
-
-    // shown once: closing it does not bring it back
-    held.ui.dialog = None;
-    logic(&mut held);
     assert!(held.ui.dialog.is_none(), "{:?}", held.ui.dialog);
+    assert_eq!(held.ui.seen_version, None);
 }
-
-/// The launch chooser or a library error is the blocking library window, and it is not in
-/// `ui.dialog`: it must still hold the startup dialog back, or the chooser's New Library name
-/// prompt (a `ui.dialog` of its own) would take the tour's place with the version already
-/// recorded. Once the window closes or is dismissed, the tour opens and is recorded then.
 #[test]
-fn the_tour_waits_for_the_launch_window_too() {
+fn the_launch_window_does_not_gain_a_startup_dialog() {
     let ctx = egui::Context::default();
     let logic = |app: &mut LightcraftApp| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.logic(ui.ctx()));
-        out.textures_delta.clear();
-    };
-    let present = |app: &mut LightcraftApp| {
-        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            app.logic(ui.ctx());
-            app.ui(ui);
-        });
         out.textures_delta.clear();
     };
     let mut held = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
@@ -219,21 +176,11 @@ fn the_tour_waits_for_the_launch_window_too() {
 
     held.library_problem = None;
     logic(&mut held);
-    assert!(matches!(held.ui.dialog, Some(Dialog::Welcome { page: 0 })), "{:?}", held.ui.dialog);
-    assert_eq!(held.ui.seen_version, None, "chosen, not yet presented");
-    present(&mut held);
-    assert_eq!(held.ui.seen_version.as_deref(), Some(env!("CARGO_PKG_VERSION")));
-
-    // shown once: closing it does not bring it back
-    held.ui.dialog = None;
-    logic(&mut held);
     assert!(held.ui.dialog.is_none(), "{:?}", held.ui.dialog);
+    assert_eq!(held.ui.seen_version, None);
 }
-
-/// A dismissed library window (Continue Without Saving) shows the banner instead of the window:
-/// it no longer blocks, so the startup dialog opens over it as usual.
 #[test]
-fn the_tour_opens_once_the_library_window_is_dismissed() {
+fn a_dismissed_library_window_gains_no_startup_dialog() {
     let ctx = egui::Context::default();
     let frame = |app: &mut LightcraftApp| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -249,15 +196,12 @@ fn the_tour_opens_once_the_library_window_is_dismissed() {
     held.library_problem = Some(problem);
 
     frame(&mut held);
-    assert!(matches!(held.ui.dialog, Some(Dialog::Welcome { page: 0 })), "{:?}", held.ui.dialog);
-    assert_eq!(held.ui.seen_version, None, "chosen this frame, presented once the fonts are in");
+    assert!(held.ui.dialog.is_none(), "{:?}", held.ui.dialog);
+    assert_eq!(held.ui.seen_version, None);
     frame(&mut held);
-    assert_eq!(held.ui.seen_version.as_deref(), Some(env!("CARGO_PKG_VERSION")));
+    assert!(held.ui.dialog.is_none(), "{:?}", held.ui.dialog);
+    assert_eq!(held.ui.seen_version, None);
 }
-
-/// The browser build's File menu disables Print (`menus::ui_enabled` turns `dialog.print` off on
-/// wasm), so the Share page's opening line names Export alone instead of a menu item the host
-/// greys out. The desktop keeps both menu paths and the live Print binding.
 #[test]
 fn the_web_tour_names_export_alone_not_the_desktop_print_menu() {
     use crate::panels::dialogs::welcome_opening;

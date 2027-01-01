@@ -2592,6 +2592,7 @@ pub(crate) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: b
         None => crate::channel::display_version(),
     };
     let info = AboutInfo::new(crate::channel::name(), crate::i18n::tr("A clean-room, pure-Rust photo library and raw developer."), version)
+        .links(crate::links::LINKS.iter().map(|(_, label, url)| AboutLink::new(crate::i18n::tr(label), *url)))
         .built_with(crate::i18n::tr_format!(
             "MIT OR Apache-2.0. Fonts: {} (OFL). Icons: original.",
             crate::theme::font_credits(app.chinese_font.is_some())

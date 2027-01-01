@@ -163,7 +163,7 @@ pub fn detail_toggle(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, on
     use craft::ui::contract::{Bind, Props as _, Show as _, Sizing};
     egui::Frame::NONE.inner_margin(crate::widgets::panel_row(ui)).show(ui, |ui| {
         let checkbox =
-            || Checkbox::new(Bind::given(on)).id_salt(("denoise:enabled", id)).label(crate::i18n::tr("Denoise")).sizing(Sizing::FillWidth);
+            || Checkbox::new(Bind::given(on)).id_salt(("denoise:enabled", id)).label(crate::i18n::tr("AI Denoise")).sizing(Sizing::FillWidth);
         if ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx()) {
             // Speculation receives real measured geometry without a live owner or proposal.
             let child = ui.new_child(egui::UiBuilder::new().max_rect(ui.available_rect_before_wrap()).sizing_pass().invisible());
