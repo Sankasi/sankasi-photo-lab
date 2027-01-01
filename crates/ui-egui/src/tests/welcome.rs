@@ -95,7 +95,7 @@ fn the_first_frame_opens_no_startup_dialog() {
         (fresh(), Some("0.0.1".to_string())),
         (fresh(), Some(env!("CARGO_PKG_VERSION").to_string())),
     ] {
-        app.ui.seen_version = seen;
+        app.ui.seen_version = seen.clone();
         logic(&mut app);
         assert!(app.ui.dialog.is_none(), "{:?}", app.ui.dialog);
         assert_eq!(app.ui.seen_version, seen, "nothing is recorded at startup");
