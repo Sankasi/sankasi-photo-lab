@@ -590,7 +590,7 @@ fn read_head(conn: &mut Conn, limits: &Limits) -> Result<(u16, Vec<(String, Stri
 /// Send one request with extra `headers` and an optional fixed-length `body`, then read the status
 /// line and headers. `method` must be a plain token, and a body is announced with
 /// `Content-Length`, so what the caller caps is what a server gets. A `User-Agent` among
-/// `headers` replaces the default `LightCraft/<version>` (it is sent once either way: the OSM tile
+/// `headers` replaces the default `Photo Lab/<version>` (it is sent once either way: the OSM tile
 /// policy asks for one distinct User-Agent). `Content-Length` and `Transfer-Encoding` are the
 /// request builder's alone: a caller supplying either is refused.
 pub fn request(method: &str, url: &Url, headers: &[(&str, String)], body: Option<&[u8]>, limits: &Limits) -> Result<Response, HttpError> {
@@ -616,7 +616,7 @@ pub fn request(method: &str, url: &Url, headers: &[(&str, String)], body: Option
     }
     let mut req = format!("{method} {} HTTP/1.1\r\nHost: {}\r\n", url.path, url.host_header());
     if !headers.iter().any(|(k, _)| k.eq_ignore_ascii_case("user-agent")) {
-        req.push_str(&format!("User-Agent: LightCraft/{}\r\n", env!("CARGO_PKG_VERSION")));
+        req.push_str(&format!("User-Agent: Photo Lab/{}\r\n", env!("CARGO_PKG_VERSION")));
     }
     req.push_str("Accept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n");
     for (k, v) in headers {
