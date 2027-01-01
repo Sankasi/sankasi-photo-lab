@@ -572,11 +572,10 @@ fn a_queued_drop_waits_for_a_dialog_opened_before_the_launch_list_closes() {
 }
 
 /// A drop delivered on the very first frame is queued by `raw_input_hook` before the same frame's
-/// `logic` assigns the startup dialog. The dialog did not exist when the drop arrived, so the
-/// drop must not take the "close the open dialog" refusal on the first UI pass that can see it:
-/// it waits behind the startup dialog and is imported once the tour closes.
+/// `logic`. Photo Lab opens straight on the library with no startup dialog, so the drop is
+/// imported at once instead of waiting behind a tour.
 #[test]
-fn a_drop_delivered_on_the_first_frame_waits_behind_the_startup_dialog() {
+fn a_drop_delivered_on_the_first_frame_imports_at_once() {
     let dir = Scratch::new("startup-drop");
     write_png(&dir.path("trip/a.png"), 1);
     let mut session = lightcraft_engine::Session::new().with_fs();
@@ -585,16 +584,8 @@ fn a_drop_delivered_on_the_first_frame_waits_behind_the_startup_dialog() {
     // a window host on its first launch, with the drop riding the first frame's raw input
     h.app.headless_host = false;
     h.app.drop_pending = vec![dir.path("trip/a.png")];
-    h.step();
-    assert!(matches!(h.app.ui.dialog, Some(Dialog::Welcome { page: 0 })), "{:?}", h.app.ui.dialog);
-    assert_eq!(h.app.dropped_files.len(), 1, "the first-frame drop is queued");
-    h.step();
-    assert!(matches!(h.app.ui.dialog, Some(Dialog::Welcome { .. })), "the tour stays: {:?}", h.app.ui.dialog);
-    assert_eq!(h.app.dropped_files.len(), 1, "the first-frame drop waits behind the startup dialog instead of being refused");
-    assert!(h.app.import.is_none(), "nothing starts behind the dialog");
-    h.app.ui.dialog = None;
-    assert!(h.step_until(SETTLE, |h| matches!(h.app.ui.dialog, Some(Dialog::Import { .. }))), "the drop opens its review once the tour is closed");
-    assert!(h.app.dropped_files.is_empty(), "the queued drop was consumed only when safe");
+    assert!(h.step_until(SETTLE, |h| matches!(h.app.ui.dialog, Some(Dialog::Import { .. }))), "the first-frame drop opens its review at once");
+    assert!(h.app.dropped_files.is_empty(), "the queued drop was consumed");
 }
 
 /// A drop queued behind the launch list may be released while a Synchronize Folder runs. It
